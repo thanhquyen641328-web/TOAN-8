@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ôn tập Chương 4 – Định lí Thalès | Toán 8 (Kết nối tri thức)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 45%, #fff7ed 100%);
+      color: #0f172a;
+    }
+
+    /* Phân số dọc chuẩn sách giáo khoa */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 3px;
+      font-weight: 600;
+    }
+    .frac > .num {
+      border-bottom: 1.8px solid currentColor;
+      padding: 0 4px 1px;
+      font-size: 0.9em;
+    }
+    .frac > .den {
+      padding: 1px 4px 0;
+      font-size: 0.9em;
+    }
+
+    /* Khung sân khấu video 16:9 */
+    .video-stage {
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at top right, #dbeafe 0%, #ffffff 55%, #ffedd5 100%);
+    }
+
+    /* Hoạt hình SVG */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -36; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-float { animation: floatSoft 3.2s ease-in-out infinite; }
+    .anim-dash { stroke-dasharray: 7 5; animation: dashMove 1.4s linear infinite; }
+    .anim-pulse { transform-origin: center; transform-box: fill-box; animation: pulseDot 2s ease-in-out infinite; }
+    .scene-enter { animation: fadeSlideIn 0.35s ease-out both; }
+
+    /* Thanh tua video */
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].scrubber::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: transparent;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #f97316;
+      border: 3px solid #ffffff;
+      margin-top: -4px;
+      box-shadow: 0 2px 8px rgba(249, 115, 22, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].scrubber:hover::-webkit-slider-thumb {
+      transform: scale(1.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+    <!-- Header -->
+    <header class="bg-white/90 backdrop-blur border border-blue-100 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold tracking-wide">
+          <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+          TOÁN 8 • KẾT NỐI TRI THỨC VỚI CUỘC SỐNG
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          Ôn tập Chương 4: <span class="text-blue-600">Định lí Thalès</span>
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <span class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 font-medium">
+          Phím tắt: <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold text-slate-800">Space</kbd> Phát/Dừng •
+          <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold text-slate-800">←</kbd> /
+          <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold text-slate-800">→</kbd> Chuyển cảnh
+        </span>
+      </div>
+    </header>
+
+    <!-- Khu vực Video + Danh sách chương -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Trình phát Video -->
+      <section class="lg:col-span-8 bg-white rounded-3xl overflow-hidden border border-blue-100 shadow-[0_16px_45px_rgba(37,99,235,0.10)]">
+        <div id="videoStage" class="video-stage">
+          <!-- Nhãn cảnh -->
+          <div class="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-center gap-2">
+            <span id="sceneBadge" class="px-3 py-1 rounded-full bg-blue-600 text-white text-[11px] sm:text-xs font-bold shadow">
+              Cảnh 1 / 7
+            </span>
+            <span id="sceneTag" class="hidden sm:inline-flex px-3 py-1 rounded-full bg-white/90 border border-orange-200 text-orange-600 text-xs font-bold shadow-sm">
+              Giới thiệu
+            </span>
+          </div>
+
+          <!-- Nội dung hoạt hình của từng cảnh -->
+          <div id="sceneContainer" class="w-full h-full flex items-center justify-center p-4 sm:p-7 pb-16 sm:pb-20">
+            <!-- JS render động -->
+          </div>
+
+          <!-- Phụ đề đồng bộ -->
+          <div id="captionWrap" class="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-3xl transition-opacity duration-200">
+            <div class="bg-slate-900/90 backdrop-blur text-white rounded-2xl px-4 py-2 sm:py-2.5 text-center shadow-lg border border-white/10">
+              <p id="captionText" class="text-xs sm:text-sm font-medium leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanh điều khiển -->
+        <div class="bg-slate-900 text-white px-3.5 sm:px-5 py-3.5 space-y-3">
+          <!-- Scrubber -->
+          <div class="relative flex items-center">
+            <div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">
+              <div id="progressFill" class="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-orange-500 w-0"></div>
+            </div>
+            <div id="chapterTicks" class="absolute inset-0 pointer-events-none"></div>
+            <input id="scrubber" type="range" min="0" max="105" step="0.1" value="0" aria-label="Thanh tiến trình" class="scrubber absolute inset-0 w-full h-full" />
+          </div>
+
+          <!-- Nút chức năng -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button id="playBtn" type="button" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer shadow">
+                <span id="playIcon">▶</span>
+                <span id="playLabel">Phát</span>
+              </button>
+              <button id="prevBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer" title="Cảnh trước">
+                ⏮ Trước
+              </button>
+              <button id="nextBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer" title="Cảnh sau">
+                Sau ⏭
+              </button>
+              <span class="text-xs sm:text-sm font-mono text-slate-300 pl-1">
+                <span id="timeNow">00:00</span> / <span id="timeTotal">01:45</span>
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button id="ccToggleBtn" type="button" class="px-2.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer" title="Bật/tắt phụ đề">
+                CC
+              </button>
+              <button id="voiceToggleBtn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold flex items-center gap-1 transition cursor-pointer" title="Bật/tắt thuyết minh tiếng Việt">
+                <span id="voiceIcon">🔊</span>
+                <span class="hidden sm:inline">Thuyết minh</span>
+              </button>
+              <select id="speedSelect" aria-label="Tốc độ phát" class="px-2 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm font-semibold text-white cursor-pointer focus:outline-none focus:border-orange-400">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Danh sách chương (Chapters) -->
+      <aside class="lg:col-span-4 bg-white rounded-3xl border border-blue-100 shadow-sm p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">Danh sách chương</h2>
+          <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">7 cảnh</span>
+        </div>
+        <div id="chapterList" class="space-y-2 max-h-[430px] overflow-y-auto pr-1">
+          <!-- JS render động -->
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bài tập trắc nghiệm củng cố (8 câu) -->
+    <section id="quizSection" class="bg-white rounded-3xl border border-blue-100 shadow-sm p-5 sm:p-7 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-bold">
+            LUYỆN TẬP TƯƠNG TÁC
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">
+            Bài tập trắc nghiệm củng cố (8 câu)
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="scoreBox" class="px-4 py-2 rounded-2xl bg-blue-50 border border-blue-200 text-blue-800 text-sm font-extrabold">
+            Điểm: 0 / 8
+          </div>
+          <button id="resetQuizBtn" type="button" class="px-4 py-2 rounded-2xl bg-orange-500 hover:bg-orange-400 active:scale-95 text-white text-sm font-bold transition cursor-pointer shadow-sm">
+            Làm lại
+          </button>
+        </div>
+      </div>
+
+      <div id="quizGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- JS render 8 câu hỏi -->
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Helper tạo phân số dọc chuẩn sách giáo khoa bằng HTML/CSS
+    const frac = (num, den) =>
+      `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+
+    // Helper tạo phân số dọc bên trong SVG bằng 2 <text> + 1 <line>
+    function svgFrac(x, y, num, den, color = '#0f172a', size = 14) {
+      const halfW = Math.max(String(num).length, String(den).length) * (size * 0.36) + 8;
+      return `
+        <g transform="translate(${x}, ${y})">
+          <text x="0" y="-7" text-anchor="middle" fill="${color}" font-size="${size}" font-weight="700" font-family="Inter, sans-serif">${num}</text>
+          <line x1="${-halfW}" y1="0" x2="${halfW}" y2="0" stroke="${color}" stroke-width="2" stroke-linecap="round" />
+          <text x="0" y="${size + 3}" text-anchor="middle" fill="${color}" font-size="${size}" font-weight="700" font-family="Inter, sans-serif">${den}</text>
+        </g>
+      `;
+    }
+
+    // Dữ liệu 7 cảnh (tổng 105 giây = 01:45)
+    const SCENES = [
+      {
+        id: 1,
+        start: 0,
+        end: 15,
+        tag: 'Giới thiệu',
+        title: 'Ôn tập Chương 4 – Định lí Thalès',
+        shortDesc: 'Toán 8 • Kết nối tri thức',
+        caption: 'Chào mừng các em đến với bài Ôn tập Chương 4 – Định lí Thalès (Toán 8, Kết nối tri thức với cuộc sống).',
+        speech: 'Chào mừng các em đến với bài ôn tập chương 4, định lí Ta-lét, sách Toán 8 Kết nối tri thức với cuộc sống.'
+      },
+      {
+        id: 2,
+        start: 15,
+        end: 30,
+        tag: 'Kiến thức 1',
+        title: 'Đoạn thẳng tỉ lệ',
+        shortDesc: `Tỉ số ${frac('AB', 'CD')}, đổi cùng đơn vị`,
+        caption: `Tỉ số hai đoạn thẳng lập khi cùng đơn vị đo. Hai cặp đoạn thẳng tỉ lệ khi ${frac('AB', "A'B'")} = ${frac('CD', "C'D'")}.`,
+        speech: 'Đoạn thẳng tỉ lệ. Luôn đổi các đoạn thẳng về cùng đơn vị đo trước khi lập tỉ số.'
+      },
+      {
+        id: 3,
+        start: 30,
+        end: 45,
+        tag: 'Kiến thức 2',
+        title: 'Định lí Thalès thuận & hệ quả',
+        shortDesc: `MN // BC ⇒ ${frac('AM', 'AB')} = ${frac('AN', 'AC')} = ${frac('MN', 'BC')}`,
+        caption: `Khi MN // BC trong tam giác ABC, ta có ${frac('AM', 'AB')} = ${frac('AN', 'AC')} = ${frac('MN', 'BC')} và ${frac('AM', 'MB')} = ${frac('AN', 'NC')}.`,
+        speech: 'Định lí Ta-lét thuận và hệ quả. Khi đường thẳng song song với một cạnh tam giác, nó định ra trên hai cạnh kia các đoạn thẳng tương ứng tỉ lệ.'
+      },
+      {
+        id: 4,
+        start: 45,
+        end: 60,
+        tag: 'Kiến thức 3',
+        title: 'Định lí Thalès đảo',
+        shortDesc: `${frac('AM', 'AB')} = ${frac('AN', 'AC')} ⇒ MN // BC`,
+        caption: `Nếu ${frac('AM', 'AB')} = ${frac('AN', 'AC')} thì MN // BC. Ví dụ: ${frac('3', '9')} = ${frac('4', '12')} = ${frac('1', '3')} nên IK // EF.`,
+        speech: 'Định lí Ta-lét đảo dùng để chứng minh hai đường thẳng song song khi biết các cặp đoạn thẳng tương ứng tỉ lệ.'
+      },
+      {
+        id: 5,
+        start: 60,
+        end: 75,
+        tag: 'Kiến thức 4',
+        title: 'Đường trung bình của tam giác',
+        shortDesc: `MN // BC và MN = ${frac('1', '2')} BC`,
+        caption: `Đoạn thẳng nối trung điểm hai cạnh tam giác thì song song với cạnh thứ ba và có độ dài bằng ${frac('1', '2')} cạnh đó.`,
+        speech: 'Đường trung bình của tam giác song song với cạnh thứ ba và bằng một nửa cạnh ấy.'
+      },
+      {
+        id: 6,
+        start: 75,
+        end: 90,
+        tag: 'Kiến thức 5',
+        title: 'Tính chất đường phân giác',
+        shortDesc: `${frac('DB', 'DC')} = ${frac('AB', 'AC')}`,
+        caption: `Tia phân giác AD của góc BAC chia cạnh đối diện BC thành hai đoạn tỉ lệ với hai cạnh kề: ${frac('DB', 'DC')} = ${frac('AB', 'AC')}.`,
+        speech: 'Tính chất đường phân giác trong tam giác: tia phân giác chia cạnh đối diện thành hai đoạn tỉ lệ với hai cạnh kề.'
+      },
+      {
+        id: 7,
+        start: 90,
+        end: 105,
+        tag: 'Tổng kết',
+        title: 'Tổng kết & Làm bài tập',
+        shortDesc: 'Sẵn sàng thử sức 8 câu trắc nghiệm',
+        caption: 'Các em đã ôn xong 5 trọng tâm của Chương 4! Hãy cuộn xuống để hoàn thành 8 câu trắc nghiệm củng cố.',
+        speech: 'Chúc mừng các em đã hoàn thành phần ôn tập lý thuyết. Hãy cùng làm tám câu trắc nghiệm củng cố ở bên dưới nhé.'
+      }
+    ];
+
+    const TOTAL_DURATION = 105;
+
+    // 8 câu trắc nghiệm củng cố (tất cả phân số dùng frac())
+    const QUIZ_DATA = [
+      {
+        level: 'Nhận biết',
+        question: `Cho AB = 6 cm, CD = 15 cm. Tỉ số ${frac('AB', 'CD')} bằng:`,
+        options: [frac('2', '5'), frac('5', '2'), frac('3', '5'), '0,4 cm'],
+        correct: 0,
+        explain: `Ta có ${frac('AB', 'CD')} = ${frac('6', '15')} = ${frac('2', '5')} (tỉ số không có đơn vị).`
+      },
+      {
+        level: 'Nhận biết',
+        question: `Tam giác ABC có MN là đường trung bình ứng với BC. Khẳng định đúng là:`,
+        options: ['MN = BC', `MN = ${frac('1', '2')} BC`, 'MN = 2BC', 'MN ⊥ BC'],
+        correct: 1,
+        explain: `Đường trung bình của tam giác song song và bằng ${frac('1', '2')} cạnh thứ ba.`
+      },
+      {
+        level: 'Thông hiểu',
+        question: `Tam giác ABC có MN // BC (M ∈ AB, N ∈ AC). Biết AM = 4 cm, MB = 6 cm, AN = 5 cm. Độ dài NC là:`,
+        options: ['6 cm', '7,5 cm', '3,33 cm', '12,5 cm'],
+        correct: 1,
+        explain: `Theo Thalès: ${frac('AM', 'MB')} = ${frac('AN', 'NC')} ⇒ ${frac('4', '6')} = ${frac('5', 'NC')} ⇒ NC = ${frac('5 × 6', '4')} = 7,5 cm.`
+      },
+      {
+        level: 'Thông hiểu',
+        question: `Tam giác DEF có DI = 3 cm, IE = 6 cm, DK = 4 cm, KF = 8 cm. Kết luận đúng là:`,
+        options: ['IK // EF', `IK = ${frac('1', '2')} EF`, 'IK ⊥ EF', 'Chưa đủ dữ kiện'],
+        correct: 0,
+        explain: `Vì ${frac('DI', 'IE')} = ${frac('3', '6')} = ${frac('1', '2')} và ${frac('DK', 'KF')} = ${frac('4', '8')} = ${frac('1', '2')} nên IK // EF (Thalès đảo).`
+      },
+      {
+        level: 'Thông hiểu',
+        question: `Tam giác ABC có AD là phân giác trong góc BAC (D ∈ BC). Biết AB = 6 cm, AC = 9 cm, BD = 4 cm. Độ dài DC là:`,
+        options: ['2,67 cm', '5 cm', '6 cm', '13,5 cm'],
+        correct: 2,
+        explain: `Theo tính chất phân giác: ${frac('DB', 'DC')} = ${frac('AB', 'AC')} ⇒ ${frac('4', 'DC')} = ${frac('6', '9')} = ${frac('2', '3')} ⇒ DC = 6 cm.`
+      },
+      {
+        level: 'Vận dụng',
+        question: `Tam giác ABC có chu vi 36 cm. Nối trung điểm 3 cạnh được tam giác MNP. Chu vi tam giác MNP là:`,
+        options: ['9 cm', '12 cm', '18 cm', '72 cm'],
+        correct: 2,
+        explain: `Mỗi cạnh ΔMNP bằng ${frac('1', '2')} cạnh tương ứng của ΔABC nên chu vi ΔMNP = ${frac('36', '2')} = 18 cm.`
+      },
+      {
+        level: 'Vận dụng',
+        question: `Hình thang ABCD (AB // CD), E và F lần lượt là trung điểm AD, BC. Biết AB = 8 cm, EF = 11 cm. Độ dài CD là:`,
+        options: ['14 cm', '19 cm', '3 cm', '5,5 cm'],
+        correct: 0,
+        explain: `EF là đường trung bình hình thang: EF = ${frac('AB + CD', '2')} ⇒ 11 = ${frac('8 + CD', '2')} ⇒ CD = 14 cm.`
+      },
+      {
+        level: 'Vận dụng cao',
+        question: `Tam giác ABC có M là trung điểm BC. Phân giác góc AMB cắt AB ở D, phân giác góc AMC cắt AC ở E. Khẳng định đúng là:`,
+        options: ['DE không song song với BC', 'DE // BC', 'DE = BC', 'AD = AE'],
+        correct: 1,
+        explain: `Ta có ${frac('DA', 'DB')} = ${frac('MA', 'MB')} và ${frac('EA', 'EC')} = ${frac('MA', 'MC')}. Vì MB = MC nên ${frac('DA', 'DB')} = ${frac('EA', 'EC')} ⇒ DE // BC.`
+      }
+    ];
+
+    // Trạng thái ứng dụng
+    const state = {
+      currentTime: 0,
+      isPlaying: false,
+      rate: 1,
+      showCaptions: true,
+      voiceOn: true,
+      currentSceneId: 1,
+      lastTick: performance.now(),
+      answers: Array(QUIZ_DATA.length).fill(null)
+    };
+
+    // DOM refs
+    const sceneBadge = document.getElementById('sceneBadge');
+    const sceneTag = document.getElementById('sceneTag');
+    const sceneContainer = document.getElementById('sceneContainer');
+    const captionWrap = document.getElementById('captionWrap');
+    const captionText = document.getElementById('captionText');
+    const scrubber = document.getElementById('scrubber');
+    const progressFill = document.getElementById('progressFill');
+    const chapterTicks = document.getElementById('chapterTicks');
+    const timeNow = document.getElementById('timeNow');
+    const playBtn = document.getElementById('playBtn');
+    const playIcon = document.getElementById('playIcon');
+    const playLabel = document.getElementById('playLabel');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const ccToggleBtn = document.getElementById('ccToggleBtn');
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    const voiceIcon = document.getElementById('voiceIcon');
+    const speedSelect = document.getElementById('speedSelect');
+    const chapterList = document.getElementById('chapterList');
+    const quizGrid = document.getElementById('quizGrid');
+    const scoreBox = document.getElementById('scoreBox');
+    const resetQuizBtn = document.getElementById('resetQuizBtn');
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function getSceneByTime(t) {
+      return SCENES.find(s => t >= s.start && t < s.end) || SCENES[SCENES.length - 1];
+    }
+
+    // Thuyết minh tiếng Việt an toàn
+    function speak(text) {
+      if (!state.voiceOn) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'vi-VN';
+        u.rate = Math.min(1.5, Math.max(0.75, state.rate));
+        const voices = window.speechSynthesis.getVoices();
+        const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
+        if (vi) u.voice = vi;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    // Render nội dung SVG hoạt hình cho từng cảnh
+    function renderScene(scene) {
+      sceneBadge.textContent = `Cảnh ${scene.id} / 7`;
+      sceneTag.textContent = scene.tag;
+      captionText.innerHTML = scene.caption;
+      captionWrap.style.opacity = state.showCaptions ? '1' : '0';
+
+      let html = '';
+      if (scene.id === 1) {
+        html = `
+          <div class="scene-enter text-center max-w-2xl space-y-4">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 border border-orange-200 text-orange-700 text-xs sm:text-sm font-bold">
+              Học liệu số tương tác • Toán 8
+            </div>
+            <h2 class="text-2xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight anim-float">
+              Ôn tập Chương 4<br/>
+              <span class="text-blue-600">Định lí Thalès</span>
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 font-medium">
+              Sách <strong>Kết nối tri thức với cuộc sống</strong> • 5 trọng tâm lý thuyết + 8 câu trắc nghiệm
+            </p>
+            <div class="flex flex-wrap justify-center gap-2 pt-1 text-xs font-semibold text-blue-700">
+              <span class="px-3 py-1 rounded-xl bg-white border border-blue-200 shadow-sm">Đoạn thẳng tỉ lệ</span>
+              <span class="px-3 py-1 rounded-xl bg-white border border-blue-200 shadow-sm">Thalès thuận & đảo</span>
+              <span class="px-3 py-1 rounded-xl bg-white border border-blue-200 shadow-sm">Đường trung bình</span>
+              <span class="px-3 py-1 rounded-xl bg-white border border-blue-200 shadow-sm">Đường phân giác</span>
+            </div>
+          </div>
+        `;
+      } else if (scene.id === 2) {
+        html = `
+          <div class="scene-enter w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-center">
+            <div class="bg-white/95 rounded-2xl border border-blue-100 shadow-md p-4">
+              <svg viewBox="0 0 360 190" class="w-full h-auto">
+                <text x="16" y="34" fill="#334155" font-size="14" font-weight="700">AB = 6 cm</text>
+                <line x1="16" y1="48" x2="156" y2="48" stroke="#2563eb" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="16" cy="48" r="5" fill="#f97316"/>
+                <circle cx="156" cy="48" r="5" fill="#f97316"/>
+
+                <text x="16" y="96" fill="#334155" font-size="14" font-weight="700">CD = 15 cm</text>
+                <line x1="16" y1="110" x2="340" y2="110" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/>
+                <circle cx="16" cy="110" r="5" fill="#f97316"/>
+                <circle cx="340" cy="110" r="5" fill="#f97316"/>
+
+                ${svgFrac(68, 158, 'AB', 'CD', '#1d4ed8', 15)}
+                <text x="108" y="163" fill="#0f172a" font-size="18" font-weight="800">=</text>
+                ${svgFrac(148, 158, '6', '15', '#0f172a', 15)}
+                <text x="188" y="163" fill="#0f172a" font-size="18" font-weight="800">=</text>
+                ${svgFrac(226, 158, '2', '5', '#ea580c', 16)}
+              </svg>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-blue-700">Đoạn thẳng tỉ lệ</h3>
+              <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-center text-lg sm:text-xl font-bold text-slate-900">
+                ${frac('AB', "A'B'")} <span class="mx-2">=</span> ${frac('CD', "C'D'")}
+              </div>
+              <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3.5 text-xs sm:text-sm text-orange-900">
+                <strong>Lưu ý:</strong> Luôn <strong>đổi về cùng đơn vị đo</strong> trước khi lập tỉ số. Tỉ số hai đoạn thẳng không có đơn vị.
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (scene.id === 3) {
+        html = `
+          <div class="scene-enter w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-center">
+            <div class="bg-white/95 rounded-2xl border border-blue-100 shadow-md p-3">
+              <svg viewBox="0 0 360 220" class="w-full h-auto">
+                <polygon points="180,22 42,190 318,190" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="3"/>
+                <line x1="106" y1="112" x2="254" y2="112" stroke="#f97316" stroke-width="4.5" class="anim-dash"/>
+                <circle cx="180" cy="22" r="5" fill="#1d4ed8"/>
+                <circle cx="42" cy="190" r="5" fill="#1d4ed8"/>
+                <circle cx="318" cy="190" r="5" fill="#1d4ed8"/>
+                <circle cx="106" cy="112" r="5.5" fill="#f97316" class="anim-pulse"/>
+                <circle cx="254" cy="112" r="5.5" fill="#f97316" class="anim-pulse"/>
+                <text x="174" y="15" fill="#0f172a" font-size="15" font-weight="800">A</text>
+                <text x="24" y="206" fill="#0f172a" font-size="15" font-weight="800">B</text>
+                <text x="322" y="206" fill="#0f172a" font-size="15" font-weight="800">C</text>
+                <text x="80" y="116" fill="#ea580c" font-size="15" font-weight="800">M</text>
+                <text x="264" y="116" fill="#ea580c" font-size="15" font-weight="800">N</text>
+                <text x="180" y="102" text-anchor="middle" fill="#ea580c" font-size="12" font-weight="700">MN // BC</text>
+              </svg>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-blue-700">Định lí Thalès thuận & hệ quả</h3>
+              <p class="text-xs sm:text-sm text-slate-600">Cho ΔABC có <strong class="text-orange-600">MN // BC</strong> (M ∈ AB, N ∈ AC):</p>
+              <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 space-y-3 text-center text-base sm:text-lg font-bold text-slate-900">
+                <div>${frac('AM', 'AB')} = ${frac('AN', 'AC')} = ${frac('MN', 'BC')}</div>
+                <div class="text-blue-700">${frac('AM', 'MB')} = ${frac('AN', 'NC')}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (scene.id === 4) {
+        html = `
+          <div class="scene-enter w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-center">
+            <div class="bg-white/95 rounded-2xl border border-blue-100 shadow-md p-3">
+              <svg viewBox="0 0 360 220" class="w-full h-auto">
+                <polygon points="180,22 45,188 315,188" fill="rgba(249,115,22,0.08)" stroke="#0284c7" stroke-width="3"/>
+                <line x1="135" y1="77" x2="225" y2="77" stroke="#f97316" stroke-width="4" class="anim-dash"/>
+                <text x="174" y="15" fill="#0f172a" font-size="14" font-weight="800">D</text>
+                <text x="27" y="202" fill="#0f172a" font-size="14" font-weight="800">E</text>
+                <text x="320" y="202" fill="#0f172a" font-size="14" font-weight="800">F</text>
+                <text x="118" y="80" fill="#ea580c" font-size="14" font-weight="800">I</text>
+                <text x="234" y="80" fill="#ea580c" font-size="14" font-weight="800">K</text>
+                ${svgFrac(100, 145, '3', '9', '#1d4ed8', 14)}
+                <text x="128" y="150" fill="#0f172a" font-size="16" font-weight="800">=</text>
+                ${svgFrac(158, 145, '4', '12', '#1d4ed8', 14)}
+                <text x="190" y="150" fill="#0f172a" font-size="16" font-weight="800">=</text>
+                ${svgFrac(220, 145, '1', '3', '#ea580c', 15)}
+              </svg>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-orange-600">Định lí Thalès đảo</h3>
+              <div class="bg-white border-2 border-orange-200 rounded-2xl p-4 text-center text-base sm:text-lg font-bold text-slate-900">
+                ${frac('AM', 'AB')} = ${frac('AN', 'AC')} <span class="mx-2 text-orange-600">⇒</span> MN // BC
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 bg-blue-50 border border-blue-200 rounded-xl p-3">
+                <strong>Ví dụ:</strong> Trong ΔDEF có DI = 3, DE = 9, DK = 4, DF = 12 ⇒ ${frac('3', '9')} = ${frac('4', '12')} = ${frac('1', '3')} ⇒ <strong>IK // EF</strong>.
+              </p>
+            </div>
+          </div>
+        `;
+      } else if (scene.id === 5) {
+        html = `
+          <div class="scene-enter w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-center">
+            <div class="bg-white/95 rounded-2xl border border-blue-100 shadow-md p-3">
+              <svg viewBox="0 0 360 220" class="w-full h-auto">
+                <polygon points="180,22 40,188 320,188" fill="rgba(37,99,235,0.08)" stroke="#2563eb" stroke-width="3"/>
+                <line x1="110" y1="105" x2="250" y2="105" stroke="#f97316" stroke-width="4.5"/>
+                <circle cx="110" cy="105" r="5" fill="#f97316"/>
+                <circle cx="250" cy="105" r="5" fill="#f97316"/>
+                <!-- Kí hiệu trung điểm -->
+                <line x1="138" y1="58" x2="152" y2="68" stroke="#1d4ed8" stroke-width="2.5"/>
+                <line x1="68" y1="142" x2="82" y2="152" stroke="#1d4ed8" stroke-width="2.5"/>
+                <line x1="208" y1="68" x2="222" y2="58" stroke="#1d4ed8" stroke-width="2.5"/>
+                <line x1="278" y1="152" x2="292" y2="142" stroke="#1d4ed8" stroke-width="2.5"/>
+                <text x="174" y="15" fill="#0f172a" font-size="15" font-weight="800">A</text>
+                <text x="23" y="204" fill="#0f172a" font-size="15" font-weight="800">B</text>
+                <text x="323" y="204" fill="#0f172a" font-size="15" font-weight="800">C</text>
+                <text x="86" y="109" fill="#ea580c" font-size="15" font-weight="800">M</text>
+                <text x="259" y="109" fill="#ea580c" font-size="15" font-weight="800">N</text>
+                <text x="152" y="148" fill="#0f172a" font-size="14" font-weight="700">MN =</text>
+                ${svgFrac(200, 144, '1', '2', '#ea580c', 14)}
+                <text x="218" y="148" fill="#0f172a" font-size="14" font-weight="700">BC</text>
+              </svg>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-blue-700">Đường trung bình của tam giác</h3>
+              <p class="text-xs sm:text-sm text-slate-600">M, N lần lượt là trung điểm AB và AC:</p>
+              <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-center space-y-2 text-lg font-bold text-slate-900">
+                <div class="text-orange-600">MN // BC</div>
+                <div>MN = ${frac('1', '2')} BC</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (scene.id === 6) {
+        html = `
+          <div class="scene-enter w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-center">
+            <div class="bg-white/95 rounded-2xl border border-blue-100 shadow-md p-3">
+              <svg viewBox="0 0 360 220" class="w-full h-auto">
+                <polygon points="180,22 40,188 320,188" fill="rgba(2,132,199,0.08)" stroke="#0284c7" stroke-width="3"/>
+                <line x1="180" y1="22" x2="150" y2="188" stroke="#f97316" stroke-width="4" class="anim-dash"/>
+                <circle cx="150" cy="188" r="5.5" fill="#f97316" class="anim-pulse"/>
+                <text x="174" y="15" fill="#0f172a" font-size="15" font-weight="800">A</text>
+                <text x="23" y="204" fill="#0f172a" font-size="15" font-weight="800">B</text>
+                <text x="145" y="209" fill="#ea580c" font-size="15" font-weight="800">D</text>
+                <text x="323" y="204" fill="#0f172a" font-size="15" font-weight="800">C</text>
+                ${svgFrac(226, 130, 'DB', 'DC', '#1d4ed8', 13)}
+                <text x="252" y="135" fill="#0f172a" font-size="15" font-weight="800">=</text>
+                ${svgFrac(276, 130, 'AB', 'AC', '#ea580c', 13)}
+              </svg>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-blue-700">Tính chất đường phân giác</h3>
+              <p class="text-xs sm:text-sm text-slate-600">AD là tia phân giác trong của góc BAC (D ∈ BC):</p>
+              <div class="bg-orange-50 border border-orange-200 rounded-2xl p-5 text-center text-xl sm:text-2xl font-extrabold text-slate-900">
+                ${frac('DB', 'DC')} <span class="mx-2 text-orange-600">=</span> ${frac('AB', 'AC')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        html = `
+          <div class="scene-enter w-full max-w-2xl bg-white/95 rounded-3xl border border-blue-200 shadow-lg p-6 sm:p-8 text-center space-y-4">
+            <div class="inline-flex px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+              HOÀN THÀNH PHẦN LÝ THUYẾT
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Sẵn sàng thử sức <span class="text-orange-500">8 câu trắc nghiệm</span>!
+            </h3>
+            <p class="text-sm text-slate-600">
+              Nhớ 3 bước vàng: <strong>Đổi cùng đơn vị</strong> → <strong>Nhận diện đúng tính chất</strong> → <strong>Lập tỉ số dạng phân số chuẩn</strong>.
+            </p>
+            <button id="goQuizBtn" type="button" class="px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow transition cursor-pointer">
+              Làm bài trắc nghiệm ngay ↓
+            </button>
+          </div>
+        `;
+      }
+
+      sceneContainer.innerHTML = html;
+      const goQuizBtn = document.getElementById('goQuizBtn');
+      if (goQuizBtn) {
+        goQuizBtn.addEventListener('click', () => {
+          document.getElementById('quizSection').scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+    }
+
+    // Render danh sách chương
+    function buildChapters() {
+      chapterTicks.innerHTML = SCENES.slice(1).map(sc => {
+        const left = (sc.start / TOTAL_DURATION) * 100;
+        return `<span style="left:${left}%" class="absolute top-0 bottom-0 w-0.5 bg-white/50"></span>`;
+      }).join('');
+
+      chapterList.innerHTML = SCENES.map(sc => `
+        <button type="button" data-start="${sc.start}" data-id="${sc.id}" class="chapter-item w-full text-left p-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition cursor-pointer">
+          <div class="flex items-center justify-between text-[11px] font-bold text-blue-600">
+            <span>Cảnh ${sc.id} • ${sc.tag}</span>
+            <span class="font-mono text-slate-500">${formatTime(sc.start)}</span>
+          </div>
+          <div class="text-sm font-bold text-slate-900 mt-0.5">${sc.title}</div>
+          <div class="text-xs text-slate-600 mt-1">${sc.shortDesc}</div>
+        </button>
+      `).join('');
+
+      chapterList.querySelectorAll('.chapter-item').forEach(btn => {
+        btn.addEventListener('click', () => jumpTo(Number(btn.dataset.start)));
+      });
+    }
+
+    function highlightChapter(id) {
+      chapterList.querySelectorAll('.chapter-item').forEach(btn => {
+        const active = Number(btn.dataset.id) === id;
+        btn.classList.toggle('bg-blue-50', active);
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-blue-200', active);
+      });
+    }
+
+    // Render 8 câu trắc nghiệm
+    function renderQuiz() {
+      const score = state.answers.reduce((acc, a, i) => acc + (a === QUIZ_DATA[i].correct ? 1 : 0), 0);
+      scoreBox.textContent = `Điểm: ${score} / ${QUIZ_DATA.length}`;
+
+      quizGrid.innerHTML = QUIZ_DATA.map((item, qIdx) => {
+        const picked = state.answers[qIdx];
+        const opts = item.options.map((opt, oIdx) => {
+          const letter = ['A', 'B', 'C', 'D'][oIdx];
+          let cls = 'bg-slate-50 border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-slate-800';
+          if (picked !== null) {
+            if (oIdx === item.correct) {
+              cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+            } else if (oIdx === picked) {
+              cls = 'bg-rose-50 border-rose-400 text-rose-800';
+            } else {
+              cls = 'bg-slate-50 border-slate-200 text-slate-400';
+            }
+          }
+          return `
+            <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="quiz-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 ${cls}">
+              <span class="w-6 h-6 rounded-lg bg-white border border-current/20 flex items-center justify-center text-xs font-extrabold shrink-0">${letter}</span>
+              <span>${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-blue-700">Câu ${qIdx + 1}</span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200">${item.level}</span>
+            </div>
+            <p class="text-sm font-bold text-slate-900 leading-relaxed">${item.question}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${opts}</div>
+            ${picked !== null ? `
+              <div class="rounded-xl p-3 text-xs sm:text-sm ${picked === item.correct ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                <strong>${picked === item.correct ? 'Chính xác!' : 'Chưa đúng.'}</strong> ${item.explain}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      quizGrid.querySelectorAll('.quiz-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = Number(btn.dataset.q);
+          const o = Number(btn.dataset.o);
+          state.answers[q] = o;
+          renderQuiz();
+        });
+      });
+    }
+
+    // Điều khiển phát
+    function syncUI() {
+      scrubber.value = state.currentTime;
+      progressFill.style.width = `${(state.currentTime / TOTAL_DURATION) * 100}%`;
+      timeNow.textContent = formatTime(state.currentTime);
+      const sc = getSceneByTime(state.currentTime);
+      highlightChapter(sc.id);
+      if (state.currentSceneId !== sc.id) {
+        state.currentSceneId = sc.id;
+        renderScene(sc);
+        if (state.isPlaying) speak(sc.speech);
+      }
+    }
+
+    function jumpTo(sec) {
+      state.currentTime = Math.max(0, Math.min(TOTAL_DURATION, sec));
+      const sc = getSceneByTime(state.currentTime);
+      state.currentSceneId = sc.id;
+      renderScene(sc);
+      syncUI();
+      if (state.isPlaying) speak(sc.speech);
+    }
+
+    function setPlaying(play) {
+      state.isPlaying = play;
+      playIcon.textContent = play ? '⏸' : '▶';
+      playLabel.textContent = play ? 'Tạm dừng' : 'Phát';
+      state.lastTick = performance.now();
+      if (play) {
+        speak(getSceneByTime(state.currentTime).speech);
+      } else if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+
+    playBtn.addEventListener('click', () => setPlaying(!state.isPlaying));
+    prevBtn.addEventListener('click', () => {
+      const idx = SCENES.findIndex(s => s.id === state.currentSceneId);
+      jumpTo(SCENES[Math.max(0, idx - 1)].start);
+    });
+    nextBtn.addEventListener('click', () => {
+      const idx = SCENES.findIndex(s => s.id === state.currentSceneId);
+      jumpTo(SCENES[Math.min(SCENES.length - 1, idx + 1)].start);
+    });
+    scrubber.addEventListener('input', e => jumpTo(Number(e.target.value)));
+
+    ccToggleBtn.addEventListener('click', () => {
+      state.showCaptions = !state.showCaptions;
+      captionWrap.style.opacity = state.showCaptions ? '1' : '0';
+      ccToggleBtn.classList.toggle('bg-blue-600', state.showCaptions);
+      ccToggleBtn.classList.toggle('bg-slate-700', !state.showCaptions);
+    });
+
+    voiceToggleBtn.addEventListener('click', () => {
+      state.voiceOn = !state.voiceOn;
+      voiceIcon.textContent = state.voiceOn ? '🔊' : '🔇';
+      if (!state.voiceOn && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      } else if (state.isPlaying) {
+        speak(getSceneByTime(state.currentTime).speech);
+      }
+    });
+
+    speedSelect.addEventListener('change', e => {
+      state.rate = Number(e.target.value);
+    });
+
+    resetQuizBtn.addEventListener('click', () => {
+      state.answers = Array(QUIZ_DATA.length).fill(null);
+      renderQuiz();
+    });
+
+    // Phím tắt Space và mũi tên Trái / Phải
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setPlaying(!state.isPlaying);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        prevBtn.click();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        nextBtn.click();
+      }
+    });
+
+    // Vòng lặp thời gian
+    function tick(now) {
+      const dt = (now - state.lastTick) / 1000;
+      state.lastTick = now;
+      if (state.isPlaying) {
+        state.currentTime += dt * state.rate;
+        if (state.currentTime >= TOTAL_DURATION) {
+          state.currentTime = TOTAL_DURATION;
+          setPlaying(false);
+        }
+        syncUI();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Khởi tạo
+    buildChapters();
+    renderScene(SCENES[0]);
+    renderQuiz();
+    syncUI();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
